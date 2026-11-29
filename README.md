@@ -2,33 +2,33 @@
 
 Price calculator and invoice maker for Anar Bloom: cakes, desserts, balloon and party decoration, custom orders, and branded PDF invoices.
 
-## Put it online with GitHub Pages (free)
+## Run it on your Mac
 
-1. Sign in at https://github.com (create a free account if you don't have one).
-2. Click **+** (top right) → **New repository**.
-   - Repository name: `anar-bloom`
-   - Choose **Public** (free GitHub Pages needs a public repository; your prices and invoices are NOT stored in it, see below).
-   - Click **Create repository**.
-3. On the new repository page, click **uploading an existing file**.
-4. Drag in ALL the files from this folder (`index.html`, `logo.jpg`, `favicon.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.jpg`, `manifest.webmanifest`, `README.md`) and click **Commit changes**.
-5. Go to **Settings** → **Pages** (left menu).
-   - Source: **Deploy from a branch**
-   - Branch: **main**, folder **/ (root)** → **Save**.
-6. Wait 1–2 minutes and refresh. Your site will be at:
-   `https://YOUR-USERNAME.github.io/anar-bloom/`
+1. Unzip the download and move the `anar-bloom` folder somewhere permanent, for example **Documents**.
+2. Double-click **Start Anar Bloom.command**.
+   - The first time, macOS may say it can't verify the developer. Right-click the file → **Open** → **Open**. You only do this once.
+   - If macOS asks to install "command line developer tools", click **Install**, wait, then double-click the file again.
+3. Your browser opens **http://localhost:8765**. Keep the small Terminal window open while you use the app; close it to stop.
 
-## Use it like an app on your phone
+Make it feel like an app: in **Chrome**, open the ⋮ menu → **Cast, save and share** → **Install page as app**. Anar Bloom then gets its own window and Dock icon (the Terminal window still needs to be running).
 
-- iPhone (Safari): open the site → Share → **Add to Home Screen**.
-- Android (Chrome): open the site → ⋮ menu → **Add to Home screen** / **Install app**.
+Quick option: you can also just double-click `index.html`. It works the same, but saves its data separately from the localhost version.
+
+## Updating
+
+- **New version from Claude:** replace `index.html` in your folder with the new one. Your prices and invoices stay, because they're saved in the browser, not in the file.
+- **Changing it yourself:** open `index.html` in a text editor such as VS Code, save, and refresh the browser.
+- **Publishing to your website:** upload the new `index.html` to your GitHub repository (Add file → Upload files → Commit changes). The site at https://narges1244.github.io/anar-bloom/ updates in 1–2 minutes.
 
 ## Where your data is saved
 
-Your prices, orders and invoices are saved in the browser on each device, not on GitHub.
-To move them between your phone and computer, open **Price list → Backup and move your data**:
-**Download backup file** (or **Copy backup text**) on one device, then **Restore from backup** on the other.
-Make a backup now and then so nothing is lost if the browser data is cleared.
+Each place you open the app keeps its own data: your Mac at localhost, your GitHub website, your phone.
+To move data, open **Price list → Backup and move your data**: **Download backup file** in one place, then **Restore from backup** in the other.
+Make a backup now and then so nothing is lost if browser data is cleared.
 
-## Updating the site later
+## Put it online with GitHub Pages
 
-Upload a new `index.html` to the repository (Add file → Upload files → Commit). The site updates in a minute or two. Your saved data stays in your browser.
+1. In your `anar-bloom` repository, click **Add file → Upload files**.
+2. Drag in the files from this folder (not the folder itself) and click **Commit changes**. `index.html` must be at the top level.
+3. **Settings → Pages**: Deploy from a branch, **main**, **/ (root)**. Leave Custom domain empty.
+4. Open https://narges1244.github.io/anar-bloom/ after 1–2 minutes.

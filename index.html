@@ -202,10 +202,11 @@ textarea:focus{outline:2px solid var(--garnet);outline-offset:1px}
 (function(){
 const KEY="anar-bloom-app-v2", OLD="anar-bloom-calc-v1";
 const UNITS=["g","kg","ml","l","oz","lb","pcs","cup","tbsp","tsp","m","ft","roll","pack","cu ft"];
-const ROUTES=[["overview","Price list"],["anar-bloom","Anar Bloom cake"],["desserts","Desserts"],["balloons","Balloons"],["party","Party décor"],["orders","Custom orders"],["invoices","Invoices"]];
+const ROUTES=[["overview","Price list"],["cakes","Cakes"],["desserts","Desserts"],["balloons","Balloons"],["party","Party décor"],["orders","Custom orders"],["invoices","Invoices"]];
 const LISTS={
   desserts:{key:"desserts",sel:"dSel",kind:"bake",noun:"dessert"},
   balloons:{key:"balloons",sel:"bSel",kind:"decor",noun:"balloon package"},
+  cakes:{key:"cakes",sel:"cSel",kind:"bake",noun:"cake"},
   party:{key:"party",sel:"pSel",kind:"decor",noun:"party setup"},
   orders:{key:"orders",sel:"oSel",kind:"decor",noun:"order"}
 };
@@ -293,9 +294,8 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S));setT("saved","Saved in this browser")}
   catch(e){setT("saved","Not saved: browser storage is turned off")}
 }
-function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:"overview"}
+function route(){let h=location.hash.slice(1);if(h==="anar-bloom")h="cakes";return ROUTES.some(r=>r[0]===h)?h:"overview"}
 function item(r=route()){
-  if(r==="anar-bloom")return S.cake;
   const L=LISTS[r];if(!L)return null;
   const list=S[L.key];S[L.sel]=Math.min(Math.max(0,S[L.sel]|0),list.length-1);
   return list[S[L.sel]];
@@ -368,13 +368,13 @@ function itemHead(r,it,extraFields){
 function costBreakdown(){return `<div class="card"><div class="label">Where the cost goes</div><div class="bar" id="r-bar"></div><div class="legend" id="r-legend"></div></div>`}
 
 function bakePage(r,it){
-  const isCake=r==="anar-bloom";
-  const words=isCake?"":F("Sold whole as (tray, batch, box)","whole",it.whole,"text")+F("Single piece is called","piece",it.piece,"text");
-  return `<div class="pagehead"><div><h1>${isCake?'Anar Bloom <span>cake</span>':'Dessert <span>prices</span>'}</h1>
-      <p class="sub">${isCake?"Whole cake and restaurant slice prices for the Anar Bloom.":"One recipe per dessert. Price the whole batch and each piece."}</p></div></div>
+  const isCake=r==="cakes";
+  const words=F(isCake?"Sold whole as (cake, tier, sheet)":"Sold whole as (tray, batch, box)","whole",it.whole,"text")+F("Single piece is called","piece",it.piece,"text");
+  return `<div class="pagehead"><div><h1>${isCake?'Cake <span>prices</span>':'Dessert <span>prices</span>'}</h1>
+      <p class="sub">${isCake?"One recipe per cake. Price the whole cake and each slice for restaurants.":"One recipe per dessert. Price the whole batch and each piece."}</p></div></div>
     ${picker(r)}
     <div class="grid"><div class="col">
-      ${isCake?(it.ex?`<p class="exnote" id="exnote" style="align-self:start">Example numbers, replace with yours</p>`:`<p id="exnote" hidden></p>`):itemHead(r,it,words)}
+      ${itemHead(r,it,words)}
       <section class="panel"><div class="panel-head"><h2>Ingredients for one <span data-w></span></h2></div>
         <p class="note">Enter what you pay for the package and how much of it goes into one <span data-w></span>. Use the same unit for both.</p>
         ${matTable(it.ingredients,"ingredients","Ingredient","Add ingredient","Ingredients total")}</section>
@@ -464,13 +464,11 @@ function overviewPage(){
       <div class="actions" style="margin-top:10px">${pending==="restore"?`<span class="confirm">Replace everything on this device with the backup?<button class="primary" data-act="restoreyes">Restore</button><button data-act="delno">Cancel</button></span>`:`<button data-act="restore">Restore from backup</button>`}<span class="msg" id="restoremsg"></span></div></section>`;
 }
 function overviewTables(){
-  const c=bakeCalc(S.cake);
-  const dRows=S.desserts.map((d,i)=>{const x=bakeCalc(d);return `<tr><td><a class="open" href="#desserts" data-act="goitem" data-r="desserts" data-i="${i}">${esc(d.name)}</a></td><td class="num">${money(x.price)} <span style="color:var(--muted);font-weight:400">/ ${esc(d.whole)}</span></td><td class="num">${money(x.pPrice)} <span style="color:var(--muted);font-weight:400">/ ${esc(d.piece)}</span></td></tr>`}).join("");
+  const bakeRows=k=>S[k].map((d,i)=>{const x=bakeCalc(d);return `<tr><td><a class="open" href="#${k}" data-act="goitem" data-r="${k}" data-i="${i}">${esc(d.name)}</a></td><td class="num">${money(x.price)} <span style="color:var(--muted);font-weight:400">/ ${esc(d.whole)}</span></td><td class="num">${money(x.pPrice)} <span style="color:var(--muted);font-weight:400">/ ${esc(d.piece)}</span></td></tr>`}).join("");
+  const dRows=bakeRows("desserts");
   const decRows=r=>S[r].map((d,i)=>{const x=decorCalc(d);return `<tr><td><a class="open" href="#${r}" data-act="goitem" data-r="${r}" data-i="${i}">${esc(d.name)}</a></td><td class="num">${money(x.price)}</td><td class="num">${money(x.deposit)}</td></tr>`}).join("");
-  return `<section class="panel wide"><div class="panel-head"><h2>Anar Bloom cake</h2><a class="open" href="#anar-bloom">Open calculator →</a></div>
-      <div class="cakeline"><div><div class="label">Whole cake</div><div class="mid">${money(c.price)}</div></div>
-      <div><div class="label">Per slice for restaurants</div><div class="mid">${money(c.pPrice)}</div></div>
-      <div><div class="label">Cost to make</div><div class="mid" style="color:var(--muted)">${money(c.cost)}</div></div></div></section>
+  return `<section class="panel wide"><div class="panel-head"><h2>Cakes</h2><a class="open" href="#cakes">Open calculator →</a></div>
+      <div class="tablewrap"><table><thead><tr><th>Cake</th><th class="num">Whole</th><th class="num">Per slice</th></tr></thead><tbody>${bakeRows("cakes")}</tbody></table></div></section>
     <section class="panel wide"><div class="panel-head"><h2>Desserts</h2><a class="open" href="#desserts">Open calculator →</a></div>
       <div class="tablewrap"><table><thead><tr><th>Dessert</th><th class="num">Whole</th><th class="num">Per piece</th></tr></thead><tbody>${dRows}</tbody></table></div></section>
     <section class="panel"><div class="panel-head"><h2>Balloon decoration</h2><a class="open" href="#balloons">Open →</a></div>
@@ -481,7 +479,9 @@ function overviewTables(){
       <div class="tablewrap"><table><thead><tr><th>Order</th><th class="num">Price</th><th class="num">Deposit</th></tr></thead><tbody>${decRows("orders")}</tbody></table></div></section>`;
 }
 function priceListText(){
-  const c=bakeCalc(S.cake);const L=["Anar Bloom price list","",`Anar Bloom cake: ${money(c.price)} whole, ${money(c.pPrice)} per slice`,"","Desserts"];
+  const L=["Anar Bloom price list","","Cakes"];
+  S.cakes.forEach(d=>{const x=bakeCalc(d);L.push(`- ${d.name}: ${money(x.price)} whole, ${money(x.pPrice)} per ${d.piece}`)});
+  L.push("","Desserts");
   S.desserts.forEach(d=>{const x=bakeCalc(d);L.push(`- ${d.name}: ${money(x.price)} per ${d.whole}, ${money(x.pPrice)} per ${d.piece}`)});
   L.push("","Balloon decoration");S.balloons.forEach(d=>L.push(`- ${d.name}: ${money(decorCalc(d).price)}`));
   L.push("","Party decoration");S.party.forEach(d=>L.push(`- ${d.name}: ${money(decorCalc(d).price)}`));
@@ -583,7 +583,7 @@ app.addEventListener("click",e=>{
   if(a==="selitem"){S[L.sel]=+b.dataset.i;pending=null;render();return}
   if(a==="additem"){
     const n=L.kind==="bake"
-      ?{ex:false,name:"New dessert",whole:"batch",piece:"piece",ingredients:[ing("",1000,"g",0,0)],pack:0,labor:0,other:0,...rent,rentOn:false,rentCount:5,markup:100,portions:12,portionMarkup:100}
+      ?{ex:false,name:"New "+L.noun,whole:r==="cakes"?"cake":"batch",piece:r==="cakes"?"slice":"piece",ingredients:[ing("",1000,"g",0,0)],pack:0,labor:0,other:0,...rent,rentOn:false,rentCount:5,markup:100,portions:12,portionMarkup:100}
       :{ex:false,name:"New "+L.noun,materials:[ing("",100,"pcs",0,0)],extras:[],hours:1,people:1,rate:25,delivery:0,markup:80,deposit:50};
     S[L.key].push(n);S[L.sel]=S[L.key].length-1;pending=null;render();
     const nm=document.querySelector('[data-b="name"]');if(nm){nm.focus();nm.select()}return}
@@ -619,8 +619,8 @@ function newInvoice(lines){
   S.invoices.push(inv);S.invSel=S.invoices.length-1;return inv;
 }
 function catalog(){
-  const out=[],c=bakeCalc(S.cake);
-  out.push({g:"Anar Bloom cake",label:"Anar Bloom cake (whole)",price:c.price},{g:"Anar Bloom cake",label:"Anar Bloom cake (per slice)",price:c.pPrice});
+  const out=[];
+  S.cakes.forEach(d=>{const x=bakeCalc(d);out.push({g:"Cakes",label:`${d.name} (whole)`,price:x.price},{g:"Cakes",label:`${d.name} (per ${d.piece})`,price:x.pPrice})});
   S.desserts.forEach(d=>{const x=bakeCalc(d);out.push({g:"Desserts",label:`${d.name} (${d.whole})`,price:x.price},{g:"Desserts",label:`${d.name} (per ${d.piece})`,price:x.pPrice})});
   [["balloons","Balloon decoration"],["party","Party decoration"],["orders","Custom orders"]].forEach(([k,g])=>S[k].forEach(d=>out.push({g,label:d.name,price:decorCalc(d).price})));
   return out;
@@ -634,6 +634,7 @@ function invTotals(inv){
 const chipLabel=x=>x.number+(x.client&&x.client.name?" · "+x.client.name:"")+(x.status==="paid"?" ✓":"");
 function ensure(){
   if(!S.biz)S.biz=structuredClone(BIZ);
+  if(!Array.isArray(S.cakes)){S.cakes=[S.cake||structuredClone(EXAMPLE.cake)];S.cSel=0;delete S.cake}
   if(!Array.isArray(S.orders)){S.orders=[structuredClone(ORDER_EX)];S.oSel=0}
   if(!S.nextInv)S.nextInv=1001;
   if(!Array.isArray(S.invoices)){
