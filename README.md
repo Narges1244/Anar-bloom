@@ -20,6 +20,13 @@ Quick option: you can also just double-click `index.html`. It works the same, bu
 - **Changing it yourself:** open `index.html` in a text editor such as VS Code, save, and refresh the browser.
 - **Publishing to your website:** upload the new `index.html` to your GitHub repository (Add file → Upload files → Commit changes). The site at https://narges1244.github.io/anar-bloom/ updates in 1–2 minutes.
 
+## Ingredient list
+
+The **Ingredients** page is your shopping price list: each ingredient or supply once, with its package size and price.
+In any recipe, use **+ Add from your ingredient list** or start typing a name and pick it; you only enter the amount used.
+New ingredients you type into a recipe are added to the list automatically. When a store price changes, change it on the
+Ingredients page and every recipe that uses that ingredient updates.
+
 ## Where your data is saved
 
 Each place you open the app keeps its own data: your Mac at localhost, your GitHub website, your phone.

@@ -202,7 +202,7 @@ textarea:focus{outline:2px solid var(--garnet);outline-offset:1px}
 (function(){
 const KEY="anar-bloom-app-v2", OLD="anar-bloom-calc-v1";
 const UNITS=["g","kg","ml","l","oz","lb","pcs","cup","tbsp","tsp","m","ft","roll","pack","cu ft"];
-const ROUTES=[["overview","Price list"],["cakes","Cakes"],["desserts","Desserts"],["balloons","Balloons"],["party","Party décor"],["orders","Custom orders"],["invoices","Invoices"]];
+const ROUTES=[["overview","Price list"],["pantry","Ingredients"],["cakes","Cakes"],["desserts","Desserts"],["balloons","Balloons"],["party","Party décor"],["orders","Custom orders"],["invoices","Invoices"]];
 const LISTS={
   desserts:{key:"desserts",sel:"dSel",kind:"bake",noun:"dessert"},
   balloons:{key:"balloons",sel:"bSel",kind:"decor",noun:"balloon package"},
@@ -339,7 +339,7 @@ function matTable(list,key,title,addLabel,totalLabel){
   return `<div class="tablewrap"><table class="edit"><thead><tr>
     <th class="w-name">${title}</th><th class="num w-n">Package size</th><th class="w-u">Unit</th><th class="num w-n">Package price</th><th class="num w-n">Amount used</th><th class="num w-c">Cost</th><th></th></tr></thead><tbody>
     ${list.map((g,i)=>`<tr>
-      <td><input id="${fid(key+"."+i+".name")}" data-b="${key}.${i}.name" value="${esc(g.name)}" placeholder="Name" aria-label="${title} name"></td>
+      <td><input id="${fid(key+"."+i+".name")}" data-b="${key}.${i}.name" value="${esc(g.name)}" placeholder="Type or pick a name" list="pantry-list" autocomplete="off" aria-label="${title} name"></td>
       <td><input id="${fid(key+"."+i+".size")}" data-b="${key}.${i}.size" type="number" min="0" step="any" value="${esc(g.size)}" aria-label="Package size"></td>
       <td><select id="${fid(key+"."+i+".unit")}" data-b="${key}.${i}.unit" aria-label="Unit">${UNITS.map(u=>`<option${u===g.unit?" selected":""}>${u}</option>`).join("")}</select></td>
       <td><input id="${fid(key+"."+i+".price")}" data-b="${key}.${i}.price" type="number" min="0" step="0.01" value="${esc(g.price)}" aria-label="Package price"></td>
@@ -347,7 +347,10 @@ function matTable(list,key,title,addLabel,totalLabel){
       <td class="cost" id="rc-${i}"></td>
       <td><button class="ghost" data-act="delrow" data-k="${key}" data-i="${i}" aria-label="Remove ${esc(g.name)}">✕</button></td></tr>`).join("")}
     </tbody><tfoot><tr><td><button class="primary" data-act="addrow" data-k="${key}">+ ${addLabel}</button></td>
-    <td colspan="4" class="num" style="color:var(--muted)">${totalLabel}</td><td class="cost" id="r-mat"></td><td></td></tr></tfoot></table></div>`;
+    <td colspan="4" class="num" style="color:var(--muted)">${totalLabel}</td><td class="cost" id="r-mat"></td><td></td></tr></tfoot></table></div>
+    <div class="actions" style="margin-top:12px"><select id="pickpantry" data-k="${key}" class="addsel" aria-label="Add from your ingredient list"><option value="">+ Add from your ingredient list…</option>${pantryOptions()}</select>
+      <a class="msg" href="#pantry">Edit ingredient list</a></div>
+    <datalist id="pantry-list">${S.pantry.map(x=>`<option value="${esc(x.name)}"></option>`).join("")}</datalist>`;
 }
 
 function picker(r){
@@ -494,7 +497,7 @@ function render(){
   $("tabs").innerHTML=ROUTES.map(([id,t])=>`<a href="#${id}" class="${id===r?"on":""}"${id===r?' aria-current="page"':""}>${t}</a>`).join("");
   const it=item(r);
   $("brandmark").innerHTML=LOGO(36);
-  $("app").innerHTML=r==="overview"?overviewPage():r==="invoices"?invoicePage():(LISTS[r]&&LISTS[r].kind==="decor")?decorPage(r,it):bakePage(r,it);
+  $("app").innerHTML=r==="overview"?overviewPage():r==="pantry"?pantryPage():r==="invoices"?invoicePage():(LISTS[r]&&LISTS[r].kind==="decor")?decorPage(r,it):bakePage(r,it);
   calc();
 }
 function fillBar(parts,cost){
@@ -506,6 +509,7 @@ function calc(){
   const r=route(),it=item(r);
   if(r==="overview"){$("ov").innerHTML=overviewTables();save();return}
   if(r==="invoices"){if(S.invoices.length)invCalc();save();return}
+  if(r==="pantry"){save();return}
   const decor=LISTS[r]&&LISTS[r].kind==="decor";
   if(decor){
     const c=decorCalc(it);
@@ -542,16 +546,27 @@ app.addEventListener("input",e=>{
   if(el.dataset.v){const inv=curInv();setPath(inv,el.dataset.v,el.value);if(inv.ex){inv.ex=false;const n=$("exnote");if(n)n.hidden=true}invCalc();save();return}
   if(el.dataset.biz){S.biz[el.dataset.biz]=el.value;invCalc();save();return}
   if(el.dataset.g){S[el.dataset.g]=el.value;calc();return}
+  if(el.id==="pantryq"){pantryQ=el.value;$("pantry-rows").innerHTML=pantryRows();return}
+  if(el.dataset.pp){const [i,f]=el.dataset.pp.split(".");const x=S.pantry[+i];x[f]=el.value;
+    if(f!=="name"&&f!=="cat"){const n=syncPantry(x);setT("used-"+i,usedLabel(x));setT("pmsg",n?`Updated in ${n} recipe${n>1?"s":""}`:"")}
+    else if(f==="name")setT("used-"+i,usedLabel(x));
+    save();return}
   const p=el.dataset.b;if(!p)return;
   const it=item();
   setPath(it,p,el.type==="checkbox"?el.checked:el.value);
   if(it.ex){it.ex=false;const n=$("exnote");if(n)n.hidden=true}
   if(p==="name"){const L=LISTS[route()];const ch=$("chip-"+S[L.sel]);if(ch)ch.textContent=el.value||"Untitled"}
+  const m=p.match(/^(ingredients|materials)\.(\d+)\.name$/);
+  if(m){const x=findPantry(el.value);if(x){const row=it[m[1]][+m[2]];
+    ["size","unit","price"].forEach(f=>{row[f]=x[f];const inp=document.querySelector(`[data-b="${m[1]}.${m[2]}.${f}"]`);if(inp)inp.value=x[f]});
+    const u=document.querySelector(`[data-b="${m[1]}.${m[2]}.used"]`);if(u&&!num(row.used))setTimeout(()=>{u.focus();u.select()},0)}}
   calc();
 });
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,r=route(),it=item(r),L=LISTS[r];
+  if(a==="padd"){S.pantry.push({name:"",size:1000,unit:"g",price:0,cat:"Baking"});pantryQ="";render();const f=$(`pp-${S.pantry.length-1}-name`);f&&f.focus();return}
+  if(a==="pdel"){S.pantry.splice(+b.dataset.i,1);render();return}
   if(a==="toinvoice"){newInvoice([{desc:it.name,qty:1,price:decorCalc(it).price}]);location.hash="invoices";return}
   if(a==="invsel"){S.invSel=+b.dataset.i;pending=null;render();return}
   if(a==="invnew"){newInvoice([]);pending=null;render();return}
@@ -634,6 +649,7 @@ function invTotals(inv){
 const chipLabel=x=>x.number+(x.client&&x.client.name?" · "+x.client.name:"")+(x.status==="paid"?" ✓":"");
 function ensure(){
   if(!S.biz)S.biz=structuredClone(BIZ);
+  if(!Array.isArray(S.pantry))S.pantry=[];
   if(!Array.isArray(S.cakes)){S.cakes=[S.cake||structuredClone(EXAMPLE.cake)];S.cSel=0;delete S.cake}
   if(!Array.isArray(S.orders)){S.orders=[structuredClone(ORDER_EX)];S.oSel=0}
   if(!S.nextInv)S.nextInv=1001;
@@ -644,6 +660,7 @@ function ensure(){
     const inv=newInvoice(lines);inv.ex=true;inv.client.name="Example client";inv.event="Birthday party, delivery and setup";
     inv.paid=Math.round(invTotals(inv).total/2*100)/100;inv.status="deposit";
   }
+  seedPantry();
 }
 
 function invoicePage(){
@@ -725,10 +742,70 @@ function downloadPdf(){
 }
 app.addEventListener("change",e=>{
   const el=e.target;
+  if(el.id==="pickpantry"&&el.value!==""){const x=S.pantry[+el.value],it=item(),k=el.dataset.k;
+    it[k].push(ing(x.name,x.size,x.unit,x.price,0));it.ex=false;render();
+    const u=document.querySelector(`[data-b="${k}.${it[k].length-1}.used"]`);if(u){u.focus();u.select()}return}
+  if(el.dataset.b&&/^(ingredients|materials)\.\d+\.(name|size|unit|price)$/.test(el.dataset.b)){
+    const [k,i]=el.dataset.b.split("."),row=item()[k][+i];
+    if(row.name.trim()&&num(row.size)>0&&num(row.price)>0&&!findPantry(row.name)){
+      S.pantry.push({name:row.name.trim(),size:row.size,unit:row.unit,price:row.price,cat:k==="materials"?"Decoration":"Baking"});save();
+      const dl=$("pantry-list");if(dl)dl.insertAdjacentHTML("beforeend",`<option value="${esc(row.name.trim())}"></option>`)}
+    return}
   if(el.id==="addfrom"&&el.value!==""){const c=catalog()[+el.value];curInv().lines.push({desc:c.label,qty:1,price:c.price});render();return}
   if(el.id==="restorefile"&&el.files&&el.files[0]){const rd=new FileReader();rd.onload=()=>{restoreText=String(rd.result);$("restoretext").value=restoreText;setT("restoremsg","Backup loaded. Press Restore from backup.")};rd.readAsText(el.files[0])}
 });
 app.addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches("details.biz"))S.bizOpen=e.target.open},true);
+
+/* ---------- ingredient list (pantry) ---------- */
+const CATS=["Baking","Dairy & eggs","Decoration","Packaging","Other"];
+let pantryQ="";
+const norm=t=>String(t||"").trim().toLowerCase();
+function findPantry(name){const n=norm(name);return n?S.pantry.find(x=>norm(x.name)===n):null}
+function allRecipeRows(){
+  const out=[];
+  [["cakes","ingredients"],["desserts","ingredients"],["balloons","materials"],["party","materials"],["orders","materials"]]
+    .forEach(([k,f])=>(S[k]||[]).forEach(it=>(it[f]||[]).forEach(row=>out.push({it,row}))));
+  return out;
+}
+function syncPantry(x){let n=new Set();allRecipeRows().forEach(({it,row})=>{if(norm(row.name)===norm(x.name)){row.size=x.size;row.unit=x.unit;row.price=x.price;n.add(it)}});return n.size}
+function usedLabel(x){const names=[...new Set(allRecipeRows().filter(({row})=>norm(row.name)===norm(x.name)).map(({it})=>it.name))];
+  return names.length?`${names.length} recipe${names.length>1?"s":""}`:"Not used yet"}
+function pantryOptions(){
+  return CATS.map(c=>{const items=S.pantry.map((x,i)=>({x,i})).filter(o=>(o.x.cat||"Other")===c&&o.x.name).sort((a,b)=>a.x.name.localeCompare(b.x.name));
+    return items.length?`<optgroup label="${c}">${items.map(o=>`<option value="${o.i}">${esc(o.x.name)} · ${esc(o.x.size)} ${esc(o.x.unit)}, ${money(num(o.x.price))}</option>`).join("")}</optgroup>`:""}).join("");
+}
+function pantryRows(){
+  const q=norm(pantryQ);
+  const rows=S.pantry.map((x,i)=>({x,i})).filter(o=>!q||norm(o.x.name).includes(q)||norm(o.x.cat).includes(q))
+    .sort((a,b)=>CATS.indexOf(a.x.cat||"Other")-CATS.indexOf(b.x.cat||"Other")||a.x.name.localeCompare(b.x.name));
+  if(!rows.length)return `<tr><td colspan="7" class="msg">${S.pantry.length?"No ingredient matches your search.":"No ingredients yet. Add your first one."}</td></tr>`;
+  return rows.map(({x,i})=>`<tr>
+    <td><input id="pp-${i}-name" data-pp="${i}.name" value="${esc(x.name)}" placeholder="Name" aria-label="Ingredient name"></td>
+    <td><select id="pp-${i}-cat" data-pp="${i}.cat" aria-label="Type">${CATS.map(c=>`<option${c===(x.cat||"Other")?" selected":""}>${c}</option>`).join("")}</select></td>
+    <td><input id="pp-${i}-size" data-pp="${i}.size" type="number" min="0" step="any" value="${esc(x.size)}" aria-label="Package size"></td>
+    <td><select id="pp-${i}-unit" data-pp="${i}.unit" aria-label="Unit">${UNITS.map(u=>`<option${u===x.unit?" selected":""}>${u}</option>`).join("")}</select></td>
+    <td><input id="pp-${i}-price" data-pp="${i}.price" type="number" min="0" step="0.01" value="${esc(x.price)}" aria-label="Package price"></td>
+    <td class="msg" id="used-${i}">${usedLabel(x)}</td>
+    <td><button class="ghost" data-act="pdel" data-i="${i}" aria-label="Remove ${esc(x.name)}">✕</button></td></tr>`).join("");
+}
+function pantryPage(){
+  return `<div class="pagehead"><div><h1>Ingredient <span>list</span></h1>
+      <p class="sub">Every ingredient and supply you buy, with the package size and price. Pick them in any recipe instead of typing. When a store price changes, change it here once and every recipe that uses it updates.</p></div></div>
+    <section class="panel"><div class="panel-head"><h2>${S.pantry.length} ingredients and supplies</h2><span class="copied" id="pmsg"></span></div>
+      <div class="actions" style="margin-bottom:12px"><input id="pantryq" type="search" placeholder="Search, for example flour or cups" value="${esc(pantryQ)}" style="max-width:320px" aria-label="Search ingredients"><button class="primary" data-act="padd">+ Add ingredient</button></div>
+      <div class="tablewrap"><table class="edit"><thead><tr><th class="w-name">Name</th><th style="width:15%">Type</th><th class="num w-n">Package size</th><th class="w-u">Unit</th><th class="num w-n">Package price</th><th style="width:12%">Used in</th><th></th></tr></thead>
+      <tbody id="pantry-rows">${pantryRows()}</tbody></table></div></section>`;
+}
+function seedPantry(){
+  if(S.pantrySeeded)return;S.pantrySeeded=true;
+  const dairy=/milk|cream|butter|egg|cheese|mascarpone|yogurt/i,pack=/cup|jar|box|board|liner|lid|container/i;
+  [["cakes","ingredients"],["desserts","ingredients"],["orders","materials"],["balloons","materials"],["party","materials"]].forEach(([k,f])=>
+    (S[k]||[]).forEach(it=>(it[f]||[]).forEach(r=>{
+      if(!r.name||!r.name.trim()||findPantry(r.name))return;
+      const cat=pack.test(r.name)?"Packaging":(k==="balloons"||k==="party")?"Decoration":dairy.test(r.name)?"Dairy & eggs":"Baking";
+      S.pantry.push({name:r.name.trim(),size:r.size,unit:r.unit,price:r.price,cat});
+    })));
+}
 
 ensure();
 render();
